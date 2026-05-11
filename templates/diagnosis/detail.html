@@ -1,0 +1,167 @@
+{% extends 'base.html' %}
+{% block title %}Diagnosis Report — MedVision AI{% endblock %}
+{% block breadcrumb %}Diagnoses / Report #{{ diagnosis.pk }}{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+    <!-- Left: Image + Heatmap -->
+    <div class="col-md-4">
+        <div class="card mb-3">
+            <div class="card-header bg-white small fw-semibold py-2">Original Image</div>
+            <img src="{{ diagnosis.image.image_file.url }}" class="card-img-bottom"
+                 style="max-height:260px;object-fit:contain;background:#111;" alt="Original">
+        </div>
+        {% if heatmap_url %}
+        <div class="card mb-3">
+            <div class="card-header bg-white small fw-semibold py-2">
+                <i class="bi bi-eye"></i> Attention Heatmap
+            </div>
+            <img src="{{ heatmap_url }}" class="card-img-bottom"
+                 style="max-height:260px;object-fit:contain;" alt="Heatmap">
+        </div>
+        {% else %}
+        <form method="POST" action="{% url 'generate_heatmap' diagnosis.pk %}">
+            {% csrf_token %}
+            <button class="btn btn-outline-info w-100 mb-3">
+                <i class="bi bi-eye"></i> Generate Attention Heatmap
+            </button>
+        </form>
+        {% endif %}
+
+        <!-- Patient card -->
+        <div class="card">
+            <div class="card-body p-3">
+                <div class="small text-muted mb-1">Patient</div>
+                <div class="fw-semibold">{{ diagnosis.patient.full_name }}</div>
+                <div class="small text-muted">{{ diagnosis.patient.age }} yrs · {{ diagnosis.patient.get_gender_display }}</div>
+                <hr class="my-2">
+                <div class="small text-muted mb-1">Modality</div>
+                <div class="small">{{ diagnosis.image.get_modality_display }}</div>
+                <div class="small text-muted mt-2 mb-1">Model</div>
+                <div class="small">{{ diagnosis.model_used }}</div>
+                <div class="small text-muted mt-2 mb-1">Analysed at</div>
+                <div class="small">{{ diagnosis.created_at|date:"M d, Y H:i" }}</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right: Full report -->
+    <div class="col-md-8">
+        <!-- Header -->
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <h5 class="mb-1">{{ diagnosis.primary_diagnosis }}</h5>
+                        <div class="d-flex gap-2 flex-wrap">
+                            <span class="severity-badge badge-{{ diagnosis.confidence }}">
+                                Confidence: {{ diagnosis.confidence }}
+                            </span>
+                            <span class="severity-badge badge-{{ diagnosis.severity }}">
+                                Severity: {{ diagnosis.severity }}
+                            </span>
+                            {% if diagnosis.is_ai_accepted is not None %}
+                            <span class="severity-badge {% if diagnosis.is_ai_accepted %}badge-high{% else %}badge-moderate{% endif %}">
+                                {% if diagnosis.is_ai_accepted %}AI Accepted{% else %}AI Overridden{% endif %}
+                            </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <a href="{% url 'doctor_review' diagnosis.pk %}" class="btn btn-sm btn-primary">
+                        <i class="bi bi-pencil-square"></i> Review
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Findings -->
+        <div class="card mb-3">
+            <div class="card-header bg-white small fw-semibold py-2">Findings</div>
+            <div class="card-body small">{{ diagnosis.findings }}</div>
+        </div>
+
+        <!-- Reasoning -->
+        {% if diagnosis.reasoning %}
+        <div class="card mb-3">
+            <div class="card-header bg-white small fw-semibold py-2">AI Reasoning</div>
+            <div class="card-body small">{{ diagnosis.reasoning }}</div>
+        </div>
+        {% endif %}
+
+        <!-- Differentials + Recommendation -->
+        <div class="row g-3 mb-3">
+            {% if diagnosis.differential_diagnoses %}
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-header bg-white small fw-semibold py-2">Differential Diagnoses</div>
+                    <ul class="list-group list-group-flush">
+                        {% for diff in diagnosis.differential_diagnoses %}
+                        <li class="list-group-item small">{{ diff }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+            {% endif %}
+            {% if diagnosis.recommendation %}
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-header bg-white small fw-semibold py-2">Recommendation</div>
+                    <div class="card-body small">{{ diagnosis.recommendation }}</div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Doctor review section -->
+        {% if diagnosis.reviewed_by %}
+        <div class="card mb-3 border-primary">
+            <div class="card-header bg-primary-subtle small fw-semibold py-2 text-primary">
+                <i class="bi bi-person-check"></i> Doctor Review — {{ diagnosis.reviewed_by.get_full_name }}
+            </div>
+            <div class="card-body small">
+                {% if diagnosis.final_diagnosis %}
+                <div class="mb-2">
+                    <span class="fw-semibold">Final Diagnosis:</span> {{ diagnosis.final_diagnosis }}
+                </div>
+                {% endif %}
+                {% if diagnosis.doctor_notes %}
+                <div class="mb-0">
+                    <span class="fw-semibold">Notes:</span> {{ diagnosis.doctor_notes }}
+                </div>
+                {% endif %}
+                <div class="text-muted mt-1">Reviewed: {{ diagnosis.reviewed_at|date:"M d, Y H:i" }}</div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Radiologist annotations -->
+        {% if annotations %}
+        <div class="card mb-3">
+            <div class="card-header bg-white small fw-semibold py-2">Radiologist Annotations</div>
+            {% for ann in annotations %}
+            <div class="card-body border-bottom small">
+                <div class="d-flex justify-content-between mb-1">
+                    <span class="fw-semibold">{{ ann.radiologist.get_full_name }}</span>
+                    {% if ann.agrees_with_ai is not None %}
+                    <span class="badge {% if ann.agrees_with_ai %}bg-success{% else %}bg-danger{% endif %}-subtle text-{% if ann.agrees_with_ai %}success{% else %}danger{% endif %}">
+                        {% if ann.agrees_with_ai %}Agrees{% else %}Disagrees{% endif %}
+                    </span>
+                    {% endif %}
+                </div>
+                {{ ann.annotation_text }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="d-flex gap-2">
+            <a href="{% url 'add_annotation' diagnosis.pk %}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-chat-left-text"></i> Add Annotation
+            </a>
+            <a href="{% url 'patient_detail' diagnosis.patient.pk %}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-person"></i> Patient Record
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

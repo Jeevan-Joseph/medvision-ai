@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block title %}Add Annotation — MedVision AI{% endblock %}
+{% block breadcrumb %}Diagnoses / Annotate{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="card border-secondary mb-3">
+            <div class="card-header bg-white small fw-semibold py-2">AI Diagnosis</div>
+            <div class="card-body small">
+                <div class="fw-semibold">{{ diagnosis.primary_diagnosis }}</div>
+                <div class="text-muted mt-1">{{ diagnosis.findings|truncatechars:250 }}</div>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-header bg-white fw-semibold py-2">Radiologist Annotation</div>
+            <div class="card-body">
+                <form method="POST">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Agreement with AI</label>
+                        {{ form.agrees_with_ai }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Annotation</label>
+                        {{ form.annotation_text }}
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">Submit Annotation</button>
+                        <a href="{% url 'diagnosis_detail' diagnosis.pk %}" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

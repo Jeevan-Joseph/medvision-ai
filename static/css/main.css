@@ -1,0 +1,92 @@
+/* MedVision AI — Global Styles */
+
+/* Confidence badges */
+.badge-high   { background: #dcfce7; color: #166534; }
+.badge-medium { background: #fef9c3; color: #854d0e; }
+.badge-low    { background: #fee2e2; color: #991b1b; }
+
+/* Severity badges */
+.badge-normal   { background: #dcfce7; color: #166534; }
+.badge-mild     { background: #fef9c3; color: #854d0e; }
+.badge-moderate { background: #fed7aa; color: #9a3412; }
+.badge-severe   { background: #fee2e2; color: #991b1b; }
+.badge-critical { background: #fce7f3; color: #9d174d; }
+.badge-unknown  { background: #f3f4f6; color: #6b7280; }
+
+.severity-badge, .confidence-badge {
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    display: inline-block;
+}
+
+/* Table row hover cursor */
+table.table-hover tbody tr { cursor: default; }
+table.table-hover tbody tr[onclick] { cursor: pointer; }
+
+/* Card subtle shadow */
+.card {
+    border: 1px solid #e5e7eb;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+    border-radius: 10px;
+}
+
+/* Sidebar active state */
+.sidebar .nav-link.active {
+    color: #fff !important;
+    background: rgba(255, 255, 255, 0.1) !important;
+    border-left: 3px solid #60a5fa;
+}
+
+/* Image preview in upload */
+#preview-container img {
+    max-height: 320px;
+    border: 2px solid #e5e7eb;
+    border-radius: 8px;
+}
+
+/* Loading spinner overlay */
+.spinner-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+}
+.spinner-overlay .box {
+    background: #fff;
+    border-radius: 12px;
+    padding: 2rem 3rem;
+    text-align: center;
+}
+
+/* Heatmap comparison */
+.heatmap-compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+}
+.heatmap-compare img {
+    width: 100%;
+    border-radius: 8px;
+    border: 1px solid #e5e7eb;
+}
+
+/* Alert tweaks */
+.alert { border-radius: 8px; font-size: 0.875rem; }
+
+/* Form control consistent sizing */
+.form-control, .form-select {
+    font-size: 0.875rem;
+}
+
+/* Topbar breadcrumb */
+.topbar .breadcrumb {
+    margin: 0;
+    font-size: 0.8rem;
+    background: none;
+    padding: 0;
+}
