@@ -1,7 +1,7 @@
 """
-Explainability via image-based saliency heatmap.
-Uses frequency + edge analysis on the original image to highlight
-diagnostically relevant regions — no second GPU pass needed.
+Image-based saliency heatmap (edges, brightness and texture).
+Uses only the original image. It does not use the AI model's output or
+attention, so it does not show what the model looked at.
 Works entirely on CPU regardless of VRAM usage.
 """
 
@@ -19,7 +19,7 @@ def generate_attention_heatmap(diagnosis) -> str | None:
     """
     Generate a saliency heatmap for a diagnosis.
     Uses edge density + high-frequency region analysis on the medical image.
-    Highlights regions with most diagnostic texture/detail.
+    Highlights regions with the most texture/detail, not disease.
 
     Args:
         diagnosis: Diagnosis model instance

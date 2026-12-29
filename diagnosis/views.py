@@ -8,11 +8,27 @@ from imaging.models import MedicalImage
 from accounts.models import AuditLog
 from accounts.views import get_client_ip
 import logging
+import re
 
 logger = logging.getLogger(__name__)
 
-VALID_CONFIDENCE = {'high', 'medium', 'low'}
-VALID_SEVERITY   = {'normal', 'mild', 'moderate', 'severe', 'critical', 'unknown'}
+# Order matters: if the model names several values, the first match here wins,
+# so we keep the lowest confidence and the highest severity.
+VALID_CONFIDENCE = ('low', 'medium', 'high')
+VALID_SEVERITY = ('critical', 'severe', 'moderate', 'mild', 'normal', 'unknown')
+NEGATIONS = {'not', 'no', 'non', 'without'}
+
+
+def _pick_value(raw, allowed, default):
+    """Return the first allowed value found as a whole word in raw.
+
+    Whole words only, so 'abnormal' does not match 'normal'. Negated text
+    such as 'not normal' is ambiguous, so it returns the default.
+    """
+    words = set(re.findall(r'[a-z]+', str(raw).lower()))
+    if words & NEGATIONS:
+        return default
+    return next((value for value in allowed if value in words), default)
 
 
 def sanitize_result(result: dict) -> dict:
@@ -21,23 +37,8 @@ def sanitize_result(result: dict) -> dict:
     The model sometimes returns verbose strings like 'high confidence'
     instead of just 'high'. This cleans them before saving to DB.
     """
-    raw_conf = str(result.get('confidence', 'low')).lower().strip()
-    raw_sev  = str(result.get('severity', 'unknown')).lower().strip()
-
-    confidence = 'low'
-    for v in VALID_CONFIDENCE:
-        if v in raw_conf:
-            confidence = v
-            break
-
-    severity = 'unknown'
-    for v in VALID_SEVERITY:
-        if v in raw_sev:
-            severity = v
-            break
-
-    result['confidence'] = confidence
-    result['severity']   = severity
+    result['confidence'] = _pick_value(result.get('confidence'), VALID_CONFIDENCE, 'low')
+    result['severity'] = _pick_value(result.get('severity'), VALID_SEVERITY, 'unknown')
 
     # Cap primary_diagnosis length
     if result.get('primary_diagnosis'):
@@ -72,6 +73,9 @@ def run_diagnosis(request, image_pk):
             image_path=image.image_file.path,
             modality=image.modality
         )
+
+        if result.get('error'):
+            raise RuntimeError(result.get('raw_output') or 'AI analysis failed')
 
         result = sanitize_result(result)
 

@@ -8,7 +8,7 @@ class ImageUploadForm(forms.ModelForm):
         fields = ['modality', 'image_file', 'notes']
         widgets = {
             'modality': forms.Select(attrs={'class': 'form-select'}),
-            'image_file': forms.FileInput(attrs={'class': 'form-control', 'accept': 'image/*,.dcm'}),
+            'image_file': forms.FileInput(attrs={'class': 'form-control', 'accept': 'image/*'}),
             'notes': forms.Textarea(attrs={'class': 'form-control', 'rows': 3,
                                            'placeholder': 'Optional clinical notes...'}),
         }
