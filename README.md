@@ -22,7 +22,7 @@ Both models are used as they are, with prompts. Nothing in this project was trai
 | Heatmap | OpenCV edge, brightness and texture overlay (not model attention) |
 | Frontend | Django Templates + Bootstrap 5 |
 
-Docker files are included but need fixes before they work. See [Setup (Docker)](#setup-docker).
+Docker files are included. See [Setup (Docker)](#setup-docker).
 
 ---
 
@@ -39,8 +39,8 @@ Browser → Django → AI engine → JSON answer → cleaned up → saved in MyS
 - **Retries (remote):** up to 5 attempts. It waits 60 seconds after a 429 (rate limit) error, and 10, 20, 30 then 40 seconds after 503 (overloaded) errors. Other errors are not retried.
 - **JSON parsing (remote):** it removes markdown fences and tries a direct parse, then a parse from the first `{`, then a simple repair that drops the cut-off part and adds missing `}`.
 - **If the answer still can't be parsed:** the raw text is saved as the findings, with low confidence, unknown severity and "Manual review required".
-- **If the AI call itself fails:** a record titled "Analysis failed" is saved with the error message.
-- **Clean-up before saving:** Django maps confidence and severity to a fixed set of values and makes sure the differential diagnoses are a list.
+- **If the AI call itself fails:** the error is shown, the image is marked "failed" and you can run it again. No diagnosis is saved.
+- **Clean-up before saving:** Django maps confidence and severity to a fixed set of values. If the model names several, it keeps the lowest confidence and the highest severity. Unclear text becomes "low" or "unknown". It also makes sure the differential diagnoses are a list.
 
 The settings are named `USE_COLAB` and `COLAB_API_URL`, but the notebook in this repo is written for Kaggle.
 
@@ -104,11 +104,10 @@ source venv/bin/activate          # Linux
 ### 2. Install dependencies
 
 ```bash
-pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cu121
-pip install "numpy<2" djangorestframework django-cors-headers django-crispy-forms crispy-bootstrap5 mysqlclient
+pip install -r requirements.txt
 ```
 
-The second command is needed for now because `requirements.txt` leaves out these packages, and its NumPy version does not work with its OpenCV version. PyTorch is needed even in remote mode, because `llm_engine.py` imports it.
+This includes PyTorch (CUDA 12.1 build), which is a large download. It is needed even in remote mode, because `llm_engine.py` imports it.
 
 For local LLaVA mode, also install:
 
@@ -192,11 +191,17 @@ Open: **http://localhost:8000**
 
 ## Setup (Docker)
 
-The repo has a [`Dockerfile`](Dockerfile) and a [`docker-compose.yml`](docker-compose.yml) with MySQL, Redis and a Gunicorn web service. **They do not work as committed.** To fix them:
+First create `.env` as in step 3 above and set `DB_PASSWORD`. Docker Compose uses the same value for the MySQL root password.
 
-- Add the PyTorch `cu121` package index to the `pip install` step, or it cannot find `torch==2.5.1+cu121`.
-- Add the missing packages from step 2 above, plus `gunicorn`, to `requirements.txt`.
-- Set `DB_PASSWORD` in `.env` to match `MYSQL_ROOT_PASSWORD` in `docker-compose.yml`.
+```bash
+# Build and start MySQL, Redis and the web app (migrations run automatically)
+docker-compose up --build
+
+# Create admin user (first time only)
+docker-compose exec web python run_once/create_superuser.py
+```
+
+This setup is for the remote (Gemini) mode. The [`docker-compose.yml`](docker-compose.yml) file does not give the container a GPU, and the [`Dockerfile`](Dockerfile) does not install the extra LLaVA packages.
 
 Redis starts, but the app does not use it yet. Celery has settings only, with no tasks, so a diagnosis runs inside the web request.
 
@@ -233,7 +238,7 @@ The heatmap **does not show what the AI looked at**. It is made from the image a
 | Skin lesion | Edge strength, weighted towards the centre |
 | CT, histopathology | Edges only |
 
-A red area means strong edges, brightness or texture. It does not mean disease. The app's screens and some code names still say "attention", and that wording needs to be corrected.
+A red area means strong edges, brightness or texture. It does not mean disease. Some code names, such as `generate_attention_heatmap`, still use the word "attention".
 
 ---
 
@@ -262,12 +267,12 @@ Users have one of three roles: Admin, Doctor or Radiologist.
 **AI output**
 - No accuracy, sensitivity or specificity has been measured. The repo has no test dataset or evaluation code.
 - "Confidence" is a word the model writes about itself. It is not a calculated probability.
-- The full answer is not checked against a schema. Severity clean-up uses simple text matching, so "abnormal" would be saved as "normal".
+- The full answer is not checked against a schema. Only confidence and severity are limited to fixed values.
 - The JSON repair does not handle an answer cut off inside a list. That goes to the manual review fallback.
 - The heatmap does not explain the model's decision.
 
 **Images**
-- DICOM files are rejected, although the upload page lists them. Only image formats that Pillow can open work.
+- DICOM files are not supported. Only image formats that Pillow can open work.
 - Each diagnosis uses one 2D image, not a full CT or MRI series. Clinical notes and patient history are not sent to the model.
 - The notebook labels every image as JPEG when calling Gemini, even if it is a PNG.
 
@@ -279,8 +284,7 @@ Users have one of three roles: Admin, Doctor or Radiologist.
 
 **Reliability**
 - The web request waits until the AI answers, including retries, which can take minutes.
-- When the AI call fails, the image is still marked "done", so the page does not offer a retry.
-- There are no automated tests yet.
+- Automated tests cover only the clean-up of AI output and the diagnosis run, with the AI model faked.
 
 ---
 
@@ -313,6 +317,9 @@ python manage.py shell
 
 # Create superuser interactively
 python manage.py createsuperuser
+
+# Run tests (needs MySQL running)
+python manage.py test
 
 # Check for issues
 python manage.py check

@@ -13,7 +13,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // Spinner on heatmap form submit
     document.querySelectorAll('form[action*="heatmap/"]').forEach(function (form) {
         form.addEventListener('submit', function () {
-            showSpinner('Generating attention heatmap…');
+            showSpinner('Generating image overlay…');
         });
     });
 

@@ -24,9 +24,9 @@ def generate_heatmap_view(request, diagnosis_pk):
         Heatmap.objects.create(
             diagnosis=diagnosis,
             heatmap_image=heatmap_path,
-            method='vlm_attention'
+            method='opencv_saliency'
         )
-        messages.success(request, 'Attention heatmap generated successfully.')
+        messages.success(request, 'Image overlay generated successfully.')
     else:
         messages.error(request, 'Heatmap generation failed. Check logs.')
 

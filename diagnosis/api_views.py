@@ -45,7 +45,10 @@ class RunDiagnosisAPIView(APIView):
                 image_path=image.image_file.path,
                 modality=image.modality
             )
-            
+
+            if result.get('error'):
+                raise RuntimeError(result.get('raw_output') or 'AI analysis failed')
+
             result = sanitize_result(result)
             diagnosis = Diagnosis.objects.create(
                 patient=image.patient,
